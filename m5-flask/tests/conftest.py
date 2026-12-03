@@ -36,9 +36,16 @@ class InMemoryRepository:
         return [a for a in self._attempts if a.session_id == session_id]
 
 
-@pytest.fixture
-def repo():
-    return InMemoryRepository()
+@pytest.fixture(params=["memory", "sqlite"])
+def repo(request, tmp_path):
+    """Every logic test runs against both stores: the boundary, not the store, is under test."""
+    if request.param == "memory":
+        return InMemoryRepository()
+    from dataman.repository import SqliteRepository
+
+    sqlite_repo = SqliteRepository(str(tmp_path / "test.sqlite3"))
+    sqlite_repo.init_schema()
+    return sqlite_repo
 
 
 @pytest.fixture
