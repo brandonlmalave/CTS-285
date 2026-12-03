@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Practice record{% endblock %}
+{% block content %}
+  <h2>Practice record</h2>
+  <table>
+    <thead><tr><th>Problem</th><th>Result</th><th>Tries</th></tr></thead>
+    <tbody>
+    {% for row in record.problems %}
+      <tr>
+        <td>{{ row.problem.prompt }}</td>
+        <td>{{ labels[row.outcome] }}</td>
+        <td>
+          {% for a in row.attempts %}
+            try {{ a.try_number }}: {{ a.submitted_answer }} {{ '✓' if a.correct else '✗' }}{% if not loop.last %}<br>{% endif %}
+          {% else %}
+            –
+          {% endfor %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p><a href="{{ url_for('home') }}">Start another session</a></p>
+{% endblock %}

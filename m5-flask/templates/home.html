@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+  <p>Five quick math problems. You get two tries on each.</p>
+  <form method="post" action="{{ url_for('start_session') }}">
+    <button type="submit">Start practice</button>
+  </form>
+{% endblock %}

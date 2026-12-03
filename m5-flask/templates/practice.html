@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Practice{% endblock %}
+{% block content %}
+  <p class="meta">{{ state.problems_done }} of {{ state.total }} problems finished</p>
+
+  {% if notice %}<p class="notice">{{ notice }}</p>{% endif %}
+
+  {% if result %}
+    {# Feedback comes first. The next problem is not shown until the learner moves on. #}
+    {% if result.correct %}
+      <p class="ok"><strong>Correct!</strong>
+        {% if result.try_number == 1 %}You got it on the first try.{% else %}You got it on the second try.{% endif %}</p>
+    {% elif result.problem_complete %}
+      <p class="miss"><strong>Not quite.</strong> The answer is {{ result.revealed_answer }}.</p>
+    {% else %}
+      <p class="miss"><strong>Not quite.</strong> Try once more.</p>
+    {% endif %}
+
+    {% if result.problem_complete %}
+      {% if result.session_complete %}
+        <a class="button" href="{{ url_for('record', session_id=session_id) }}">See your record</a>
+      {% else %}
+        <a class="button" href="{{ url_for('practice', session_id=session_id) }}">Next problem</a>
+      {% endif %}
+    {% endif %}
+  {% endif %}
+
+  {% if form %}
+    <p class="problem">{{ form.problem.prompt }} = ?</p>
+    <p class="meta">Try {{ form.try_number }} of 2</p>
+    <form method="post" action="{{ url_for('answer', session_id=session_id) }}">
+      <input type="hidden" name="problem_id" value="{{ form.problem.id }}">
+      <input type="hidden" name="try_number" value="{{ form.try_number }}">
+      <input type="text" name="answer" inputmode="numeric" autocomplete="off" autofocus aria-label="Your answer">
+      <button type="submit">Check answer</button>
+    </form>
+  {% endif %}
+{% endblock %}
