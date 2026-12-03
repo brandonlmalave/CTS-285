@@ -5,8 +5,9 @@ PracticeService, pick a template. The two-attempt rule is NOT decided here; see
 dataman/logic.py. Run with:  flask --app app run
 """
 import os
+import secrets
 
-from flask import Flask, jsonify, redirect, render_template, request, url_for
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 from dataman.logic import PracticeService
 from dataman.models import (
@@ -29,7 +30,10 @@ OUTCOME_LABELS = {
 
 def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
-    app.config.from_mapping(DATABASE=os.path.join(app.instance_path, "dataman.sqlite3"))
+    app.config.from_mapping(
+        DATABASE=os.path.join(app.instance_path, "dataman.sqlite3"),
+        SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(16),
+    )
     if test_config:
         app.config.update(test_config)
 
@@ -40,13 +44,19 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     # -- learner path -----------------------------------------------------
 
+    # US-04: the browser cookie holds only a pointer (which session). All practice
+    # state stays in the database, and the logic decides if it can be resumed.
+    REMEMBERED = "practice_session_id"
+
     @app.get("/")
     def home():
-        return render_template("home.html")
+        resume = service.resumable_state(session.get(REMEMBERED))
+        return render_template("home.html", resume=resume)
 
     @app.post("/sessions")
     def start_session():
         session_id = service.start_session()
+        session[REMEMBERED] = session_id
         return redirect(url_for("practice", session_id=session_id), code=303)
 
     @app.get("/sessions/<session_id>/practice")
@@ -98,6 +108,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         except SessionComplete:
             return redirect(url_for("record", session_id=session_id))
 
+        session[REMEMBERED] = session_id  # most recently saved activity
         state = service.get_state(session_id)
         form = None
         if not result.problem_complete:  # second try still available

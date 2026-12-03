@@ -1,7 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
-  <p>Five quick math problems. You get two tries on each.</p>
+  {% if resume %}
+    <p><strong>Welcome back!</strong> You stopped on {{ resume.problem.prompt }}
+      (problem {{ resume.problems_done + 1 }} of {{ resume.total }}, try {{ resume.try_number }} of 2).</p>
+    <a class="button" href="{{ url_for('practice', session_id=resume.session_id) }}">Continue where I left off</a>
+    <p class="meta">Or start over:</p>
+  {% else %}
+    <p>Five quick math problems. You get two tries on each.</p>
+  {% endif %}
   <form method="post" action="{{ url_for('start_session') }}">
-    <button type="submit">Start practice</button>
+    <button type="submit">Start {{ 'a new' if resume else '' }} practice</button>
   </form>
 {% endblock %}
