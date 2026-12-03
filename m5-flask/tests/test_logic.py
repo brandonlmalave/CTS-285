@@ -168,3 +168,27 @@ def test_state_is_derived_from_storage_not_held_in_the_service(repo):
     second = PracticeService(repo)
     state = second.get_state(sid)
     assert (state.problem.id, state.try_number) == ("P1", 2)
+
+
+# -- US-04 resume ------------------------------------------------------------
+
+
+def test_resume_returns_the_saved_problem_and_try(service):
+    """US-04 AC1 at the logic level: the stored state is what comes back."""
+    sid = service.start_session()
+    service.submit_answer(sid, "P1", 1, "56")
+    service.submit_answer(sid, "P2", 1, "35")
+    state = service.resumable_state(sid)
+    assert (state.problem.id, state.try_number, state.problems_done) == ("P2", 2, 1)
+
+
+@pytest.mark.parametrize("pointer", [None, "", "no-such-session"])
+def test_nothing_to_resume_without_a_valid_session(service, pointer):
+    assert service.resumable_state(pointer) is None
+
+
+def test_finished_session_is_not_offered_for_resume(service):
+    sid = service.start_session()
+    for pid, ans in RIGHT.items():
+        service.submit_answer(sid, pid, 1, ans)
+    assert service.resumable_state(sid) is None

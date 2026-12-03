@@ -148,6 +148,21 @@ class PracticeService:
             )
         return PracticeState(session_id, True, None, None, done, total)
 
+    def resumable_state(self, session_id: str | None) -> PracticeState | None:
+        """US-04: where a returning learner should continue, or None if there is nothing to resume.
+
+        The caller only knows *which* session to ask about. Whether it can be
+        resumed (it exists and is unfinished) and where it stands are decided
+        here, from stored attempts, the same way get_state always does.
+        """
+        if not session_id:
+            return None
+        try:
+            state = self.get_state(session_id)
+        except UnknownSession:
+            return None
+        return None if state.complete else state
+
     def get_record(self, session_id: str) -> SessionRecord:
         """What an adult (or a test) reads back later: every problem and how each ended."""
         info, by_problem = self._load(session_id)
