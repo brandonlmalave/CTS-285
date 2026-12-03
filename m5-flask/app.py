@@ -28,14 +28,30 @@ OUTCOME_LABELS = {
 }
 
 
+def _load_or_create_key(path: str) -> str:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if not os.path.exists(path):
+        with open(path, "w") as f:
+            f.write(secrets.token_hex(32))
+    with open(path) as f:
+        return f.read().strip()
+
+
 def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
     app.config.from_mapping(
         DATABASE=os.path.join(app.instance_path, "dataman.sqlite3"),
-        SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(16),
+        SECRET_KEY=os.environ.get("SECRET_KEY"),
+        SECRET_KEY_FILE=os.path.join(app.instance_path, "secret_key"),
     )
     if test_config:
         app.config.update(test_config)
+    if not app.config["SECRET_KEY"]:
+        # The cookie that remembers a learner's session is signed with this key.
+        # A key generated fresh on every start made resume fail after a restart
+        # (see docs/decisions/m5-extension-decision.md), so it is kept on disk
+        # next to the database and survives restarts the same way the data does.
+        app.config["SECRET_KEY"] = _load_or_create_key(app.config["SECRET_KEY_FILE"])
 
     os.makedirs(os.path.dirname(app.config["DATABASE"]), exist_ok=True)
     repo = SqliteRepository(app.config["DATABASE"])

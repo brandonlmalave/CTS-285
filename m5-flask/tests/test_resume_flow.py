@@ -15,7 +15,10 @@ def db(tmp_path):
 
 
 def make_client(db, **config):
-    return create_app({"DATABASE": db, "TESTING": True, **config}).test_client()
+    key_file = db + ".secret_key"  # each test gets its own instance-style key file
+    return create_app(
+        {"DATABASE": db, "TESTING": True, "SECRET_KEY_FILE": key_file, **config}
+    ).test_client()
 
 
 def stop_on_p2_try_2(client) -> str:
@@ -92,3 +95,12 @@ def test_resume_survives_an_app_restart(db):
     after = make_client(db)  # new process, same database
     after.set_cookie("session", cookie)
     assert "Welcome back" in text(after.get("/"))
+
+
+def test_resume_lost_if_the_signing_key_changes(db):
+    """Why the key is stored: a different key makes every remembered session unreadable."""
+    before = make_client(db, SECRET_KEY="key-one")
+    stop_on_p2_try_2(before)
+    after = make_client(db, SECRET_KEY="key-two")
+    after.set_cookie("session", before.get_cookie("session").value)
+    assert "Welcome back" not in text(after.get("/"))
