@@ -109,6 +109,34 @@ def test_double_submit_is_rejected_and_not_recorded_twice(service, repo):
     assert len(repo.list_attempts(sid)) == 1
 
 
+class _RacingRepository:
+    """Wraps a repository so a 'second request' stores the same try just before ours does."""
+
+    def __init__(self, inner):
+        self._inner = inner
+        self._raced = False
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+    def add_attempt(self, attempt):
+        if not self._raced:
+            self._raced = True
+            self._inner.add_attempt(attempt)  # the other request wins the race
+        self._inner.add_attempt(attempt)  # ours now hits the duplicate guard
+
+
+def test_losing_a_race_is_reported_as_stale_not_recorded_twice(repo):
+    """Two requests can both pass the state check; storage must break the tie."""
+    from dataman.logic import PracticeService
+
+    service = PracticeService(_RacingRepository(repo))
+    sid = service.start_session()
+    with pytest.raises(StaleSubmission):
+        service.submit_answer(sid, "P1", 1, "56")
+    assert len(repo.list_attempts(sid)) == 1
+
+
 def test_submitting_a_later_problem_out_of_order_is_rejected(service):
     sid = service.start_session()
     with pytest.raises(StaleSubmission):
